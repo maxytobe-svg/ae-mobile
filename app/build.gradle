@@ -1,4 +1,4 @@
-plugins {
+ plugins {
     id 'com.android.application'
 }
 
@@ -27,7 +27,7 @@ android {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = false
+            useLegacyPackaging = true
         }
     }
 }
