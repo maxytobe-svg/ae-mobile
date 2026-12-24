@@ -7,15 +7,27 @@ android {
     compileSdk 37
 
     defaultConfig {
-        applicationId 'com.aemobi'
+        applicationId 'com.aemobi.probe'
         minSdk 30
         targetSdk 37
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1-probe'
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['src/main/jniLibs']
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
     }
 }
