@@ -1,3 +1,4 @@
+
 name: Build APK
 
 on:
@@ -24,7 +25,19 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0 ndk;27.2.12479018'
+
+      - name: Compile native probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          CC="$ANDROID_SDK_ROOT/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android30-clang"
+          OUT=app/src/main/jniLibs/arm64-v8a
+          mkdir -p "$OUT"
+          "$CC" -O2 -Wall -fPIE -pie -Wl,-z,max-page-size=16384 \
+            native/probe.c -o "$OUT/libprobe.so" -ldl
+          "$CC" -O2 -Wall -shared -fPIC -Wl,-z,max-page-size=16384 \
+            -Wl,-soname,libprobeload.so native/probelib.c -o "$OUT/libprobeload.so"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -35,9 +48,22 @@ jobs:
       - name: Build debug APK
         run: gradle :app:assembleDebug --stacktrace
 
+      - name: Check APK contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" > apk-files.txt
+          grep -F 'lib/arm64-v8a/libprobe.so' apk-files.txt
+          grep -F 'lib/arm64-v8a/libprobeload.so' apk-files.txt
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2" dump xmltree \
+            --file AndroidManifest.xml "$APK" > manifest.txt
+          grep -F 'extractNativeLibs' manifest.txt || { cat manifest.txt; exit 1; }
+          grep -E 'extractNativeLibs.*(=true|0xffffffff)' manifest.txt
+
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: ae-mobile-debug
+          name: ae-mobile-probe
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
